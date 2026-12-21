@@ -4,25 +4,29 @@ on:
   workflow_dispatch:
     inputs:
       from_version:
-        description: "First SUBLEVEL to merge (329-357)"
+        description: "First SUBLEVEL (329-357)"
         required: true
         default: "329"
       to_version:
-        description: "Last SUBLEVEL to merge (329-357)"
+        description: "Last SUBLEVEL (329-357)"
         required: true
         default: "333"
-      resolve:
-        description: "probe = report conflicts, no push; theirs/ours = hunk strategy on conflict"
+      method:
+        description: "cherrypick per-release range (tree base is 4.14.186) or merge tag"
         required: true
         type: choice
-        options: [probe, theirs, ours]
+        options: [cherrypick, merge]
+        default: cherrypick
+      resolve:
+        description: "probe = report conflicts, no push; ours/theirs = hunk strategy"
+        required: true
+        type: choice
+        options: [probe, ours, theirs]
         default: probe
       target_branch:
-        description: "Branch to push merges to"
         required: true
         default: "kernel-tree-6-upstream-357"
       base_branch:
-        description: "Base branch if target does not exist yet"
         required: true
         default: "kernel-tree-6"
 
@@ -35,11 +39,12 @@ concurrency:
 
 jobs:
   upstream:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
     env:
       FROM_V: ${{ inputs.from_version }}
       TO_V: ${{ inputs.to_version }}
+      METHOD: ${{ inputs.method }}
       RESOLVE: ${{ inputs.resolve }}
       TARGET: ${{ inputs.target_branch }}
       BASE: ${{ inputs.base_branch }}
@@ -47,15 +52,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Merge stable/OpenELA tags in batch
+      - name: Upstream batch
         shell: bash
         run: |
           set -u
+          export GIT_EDITOR=true
           git config user.name "silentxavier"
           git config user.email "silentxavier@users.noreply.github.com"
-          git config merge.conflictStyle diff3
           summary() { echo "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
-          summary "## Upstream 4.14.$FROM_V .. 4.14.$TO_V (resolve=$RESOLVE)"
+          summary "## Upstream 4.14.$FROM_V..4.14.$TO_V method=$METHOD resolve=$RESOLVE"
           summary "target=$TARGET base=$BASE"
           git fetch origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           if git ls-remote --exit-code origin "refs/heads/$TARGET" >/dev/null 2>&1; then
@@ -70,46 +75,57 @@ jobs:
           git remote add openela https://github.com/openela/kernel-lts.git 2>/dev/null || true
           tag_for() { if [ "$1" -le 336 ]; then echo "v4.14.$1"; else echo "v4.14.$1-openela"; fi; }
           remote_for() { if [ "$1" -le 336 ]; then echo stable; else echo openela; fi; }
+          fetch_tag() { git fetch --no-tags "$(remote_for "$1")" "refs/tags/$(tag_for "$1"):refs/tags/$(tag_for "$1")"; }
+          prev=$((FROM_V-1))
+          fetch_tag "$prev" || { summary "FETCH FAILED prev $prev"; exit 1; }
+          for v in $(seq "$FROM_V" "$TO_V"); do fetch_tag "$v" || { summary "FETCH FAILED $v"; exit 1; }; done
+          report_conflicts() {
+            c=$(git diff --name-only --diff-filter=U)
+            n=$(printf '%s\n' "$c" | grep -c . || true)
+            summary "  CONFLICTS in $n file(s): $1"
+            printf '%s\n' "$c" | sed 's/^/    - /' | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          resolve_remaining() {
+            git diff --name-only --diff-filter=U | while read -r f; do
+              if git checkout "--$RESOLVE" -- "$f" 2>/dev/null; then git add -- "$f"; else git rm -f --ignore-unmatch -- "$f"; fi
+            done
+          }
           for v in $(seq "$FROM_V" "$TO_V"); do
-            tag=$(tag_for "$v"); remote=$(remote_for "$v")
-            echo "::group::fetch $tag from $remote"
-            git fetch --no-tags "$remote" "refs/tags/$tag:refs/tags/$tag" || { summary "FETCH FAILED $tag"; exit 1; }
-            echo "::endgroup::"
-          done
-          for v in $(seq "$FROM_V" "$TO_V"); do
-            tag=$(tag_for "$v")
-            echo "::group::merge $tag"
-            if git merge-base --is-ancestor "$tag" HEAD; then
-              summary "- $tag already merged, skip"
-              echo "::endgroup::"; continue
-            fi
-            mb=$(git merge-base HEAD "$tag")
-            summary "- $tag merge-base $(git log -1 --oneline "$mb") incoming=$(git rev-list --count HEAD.."$tag") commits"
-            if git merge --no-commit --no-ff "$tag"; then
-              git commit --no-edit >/dev/null
-              summary "  clean merge -> $(git log -1 --oneline)"
+            tag=$(tag_for "$v"); ptag=$(tag_for $((v-1)))
+            echo "::group::4.14.$v $tag"
+            summary "- 4.14.$v ($ptag..$tag)"
+            if [ "$METHOD" = "merge" ]; then
+              if git merge-base --is-ancestor "$tag" HEAD; then summary "  already merged, skip"; echo "::endgroup::"; continue; fi
+              mb=$(git merge-base HEAD "$tag")
+              summary "  merge-base $(git log -1 --oneline "$mb") incoming=$(git rev-list --count HEAD.."$tag")"
+              if git merge --no-commit --no-ff "$tag"; then git commit --no-edit >/dev/null; summary "  clean merge"
+              else report_conflicts "$tag"; git merge --abort
+                [ "$RESOLVE" = "probe" ] && { summary "  probe stop"; exit 0; }
+                git merge --no-edit -X "$RESOLVE" "$tag" || { resolve_remaining; git commit --no-edit >/dev/null || exit 1; }
+                summary "  resolved -X $RESOLVE"
+              fi
             else
-              conflicts=$(git diff --name-only --diff-filter=U)
-              count=$(printf '%s\n' "$conflicts" | grep -c . || true)
-              summary "  CONFLICTS in $count file(s) merging $tag:"
-              printf '%s\n' "$conflicts" | sed 's/^/    - /' | tee -a "$GITHUB_STEP_SUMMARY"
-              git merge --abort
-              if [ "$RESOLVE" = "probe" ]; then
-                summary "  probe stop at $tag (no push)"
-                echo "::endgroup::"
-                exit 0
-              fi
-              if ! git merge --no-edit -X "$RESOLVE" "$tag"; then
-                summary "  remaining conflicts after -X $RESOLVE, resolving per-file --$RESOLVE"
-                git diff --name-only --diff-filter=U | while read -r f; do
-                  if git checkout "--$RESOLVE" -- "$f" 2>/dev/null; then git add -- "$f"; else git rm -f --ignore-unmatch -- "$f"; fi
-                done
-                left=$(git diff --name-only --diff-filter=U | grep -c . || true)
-                summary "  unresolved left: $left"
-                [ "$left" = "0" ] || exit 1
-                git commit --no-edit >/dev/null || exit 1
-              fi
-              summary "  resolved with -X $RESOLVE -> $(git log -1 --oneline)"
+              commits=$(git rev-list --reverse --no-merges "$ptag..$tag")
+              total=$(printf '%s\n' "$commits" | grep -c . || true)
+              summary "  cherry-pick $total commits"
+              i=0; conflicted=0; skipped=0
+              for c in $commits; do
+                i=$((i+1))
+                before=$(git rev-parse HEAD)
+                if git cherry-pick -x --allow-empty --empty=drop "$c" >/dev/null 2>&1; then
+                  [ "$(git rev-parse HEAD)" = "$before" ] && skipped=$((skipped+1))
+                  continue
+                fi
+                conflicted=$((conflicted+1))
+                report_conflicts "[$i/$total] $(git log -1 --oneline "$c")"
+                git cherry-pick --abort 2>/dev/null || true
+                if [ "$RESOLVE" = "probe" ]; then summary "  probe stop at $c"; echo "::endgroup::"; exit 0; fi
+                if ! git cherry-pick -x --allow-empty --empty=drop -X "$RESOLVE" "$c" >/dev/null 2>&1; then
+                  resolve_remaining
+                  git cherry-pick --continue >/dev/null 2>&1 || git cherry-pick --skip >/dev/null 2>&1 || { summary "  FAILED continue $c"; exit 1; }
+                fi
+              done
+              summary "  done 4.14.$v conflicted=$conflicted empty/skipped=$skipped head=$(git log -1 --oneline)"
             fi
             grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION) =' Makefile | tee -a "$GITHUB_STEP_SUMMARY"
             if [ "$RESOLVE" != "probe" ]; then
@@ -118,4 +134,4 @@ jobs:
             fi
             echo "::endgroup::"
           done
-          summary "DONE 4.14.$FROM_V..4.14.$TO_V resolve=$RESOLVE head=$(git log -1 --oneline)"
+          summary "DONE 4.14.$FROM_V..4.14.$TO_V method=$METHOD resolve=$RESOLVE head=$(git log -1 --oneline)"
