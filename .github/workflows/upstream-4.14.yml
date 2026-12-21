@@ -80,7 +80,7 @@ jobs:
           fetch_tag "$prev" || { summary "FETCH FAILED prev $prev"; exit 1; }
           for v in $(seq "$FROM_V" "$TO_V"); do fetch_tag "$v" || { summary "FETCH FAILED $v"; exit 1; }; done
           report_conflicts() {
-            c=$(git diff --name-only --diff-filter=U)
+            local cf n; cf=$(git diff --name-only --diff-filter=U)
             n=$(printf '%s\n' "$c" | grep -c . || true)
             summary "  CONFLICTS in $n file(s): $1"
             printf '%s\n' "$c" | sed 's/^/    - /' | tee -a "$GITHUB_STEP_SUMMARY"
