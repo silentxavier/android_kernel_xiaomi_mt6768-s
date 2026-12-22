@@ -10,7 +10,7 @@ on:
       message:
         description: Commit message
         required: true
-        default: 'f2fs: use f2fs_err family instead of f2fs_msg'
+        default: 'tcp: add sysctl_tcp_default_init_rwnd field, sysctl and default'
 
 permissions:
   contents: write
@@ -26,25 +26,32 @@ jobs:
       - name: Apply fixes
         run: |
           python3 - <<'PY'
-          import glob, re, sys
-          level = {'EMERG':'err','ALERT':'err','CRIT':'err','ERR':'err',
-                   'WARNING':'warn','NOTICE':'notice','INFO':'info','DEBUG':'debug'}
-          pat = re.compile(r'f2fs_msg\(\s*(?:sbi->sb|sb)\s*,\s*KERN_(EMERG|ALERT|CRIT|ERR|WARNING|NOTICE|INFO|DEBUG)\s*,')
-          total = 0
-          for path in sorted(glob.glob('fs/f2fs/*.c') + glob.glob('fs/f2fs/*.h')):
+          import re, sys
+          def patch(path, pattern, repl, label, flags=0):
               s = open(path).read()
-              s2, n = pat.subn(lambda m: 'f2fs_' + level[m.group(1)] + '(sbi,', s)
-              if n:
-                  print(path, n)
-                  total += n
-                  open(path, 'w').write(s2)
-          print('total replacements:', total)
-          if not total:
-              sys.exit('no f2fs_msg calls converted')
-          for path in sorted(glob.glob('fs/f2fs/*.c') + glob.glob('fs/f2fs/*.h')):
-              for i, line in enumerate(open(path), 1):
-                  if 'f2fs_msg' in line:
-                      print('REMAINING', path, i, line.strip())
+              s2, n = re.subn(pattern, repl, s, count=1, flags=flags)
+              print(label, 'replacements:', n)
+              if n != 1:
+                  for i, line in enumerate(s.splitlines(), 1):
+                      if 'base_mss' in line:
+                          print(path, i, line)
+                  sys.exit('patch failed: ' + label)
+              open(path, 'w').write(s2)
+          hdr = 'include/net/netns/ipv4.h'
+          if 'sysctl_tcp_default_init_rwnd' in open(hdr).read():
+              sys.exit('field already present')
+          patch(hdr, r'(.*sysctl_tcp_base_mss;.*\n)',
+                r'\1\tint sysctl_tcp_default_init_rwnd;\n', 'netns field')
+          def clone(m):
+              block = m.group(1)
+              return block + block.replace('tcp_base_mss', 'tcp_default_init_rwnd').replace('sysctl_tcp_default_init_rwnd', 'sysctl_tcp_default_init_rwnd')
+          patch('net/ipv4/sysctl_net_ipv4.c',
+                r'(\{\n\s*\.procname\s*=\s*"tcp_base_mss",.*?\n\s*\},\n)',
+                clone, 'sysctl entry', re.S)
+          patch('net/ipv4/tcp_ipv4.c',
+                r'^([ \t]*)(net->ipv4\.sysctl_tcp_base_mss\s*=.*;\n)',
+                r'\1\2\1net->ipv4.sysctl_tcp_default_init_rwnd = 10;\n',
+                'default init', re.M)
           PY
           git --no-pager diff
           git --no-pager diff >> "$GITHUB_STEP_SUMMARY"
