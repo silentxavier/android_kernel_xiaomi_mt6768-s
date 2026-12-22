@@ -38,10 +38,10 @@ jobs:
                 r'(if \(phase == 3\) \{.*?continue;\n)\s*\}\n(\s*if \(!down_write_trylock\()',
                 r'\1\2', 'gc phase3 brace')
           patch('drivers/mmc/core/block.c',
-                r'(mmc_retune_pause\(card\);\n\s*\}\n)#endif\n(\s*return ret;)',
+                r'(mmc_retune_pause\(card->host\);\n\s*\}\n)#endif\n(\s*return ret;)',
                 r'\1\2', 'mmc pre endif')
           patch('drivers/mmc/core/block.c',
-                r'(mmc_retune_unpause\(card\);\n\s*\}\n)#endif\n(\s*return ret;)',
+                r'(mmc_retune_unpause\(card->host\);\n\s*\}\n)#endif\n(\s*return ret;)',
                 r'\1\2', 'mmc post endif')
           PY
           git --no-pager diff
