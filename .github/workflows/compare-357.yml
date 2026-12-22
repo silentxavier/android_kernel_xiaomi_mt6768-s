@@ -5,92 +5,68 @@ permissions:
   contents: write
 jobs:
   compare:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Deep compare and patch simulation
+      - name: Diag3 OpenELA vendor loss and manual fixes
         shell: bash
         run: |
           set -x
           git fetch --depth=1 https://github.com/MrShockWAVEog/android_kernel_xiaomi_mt6768-s.git shockwave:refs/remotes/shock/shockwave
-          sudo apt-get update -qq && sudo apt-get install -y -qq flex bison bc libelf-dev >/dev/null
-          for n in base up shock; do mkdir -p /tmp/$n; done
-          git archive origin/kernel-tree-6 | tar -x -C /tmp/base
-          git archive origin/kernel-tree-6-upstream-357 | tar -x -C /tmp/up
-          git archive shock/shockwave | tar -x -C /tmp/shock
-          for n in base up shock; do (cd /tmp/$n && make ARCH=arm64 merlin_defconfig > /tmp/$n-defconfig.log 2>&1; echo "$n defconfig rc=$?"; cp .config /tmp/$n.config 2>/dev/null || true); done
-          git clone --depth=1 -b mainline https://github.com/JackA1ltman/NonGKI_Kernel_Build_2nd.git /tmp/susfsrepo
-          ls /tmp/susfsrepo/Patches/Patch/ || true
-          for n in base up shock; do (cd /tmp/$n && patch -p1 -F3 < /tmp/susfsrepo/Patches/Patch/susfs_patch_to_4.14.patch > /tmp/$n-susfs.log 2>&1; echo "$n susfs rc=$?"; find . -name '*.rej' > /tmp/$n-rej.txt); done
+          git fetch --depth=1 https://github.com/openela/kernel-lts.git tag v4.14.357-openela
+          git fetch --depth=1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git tag v4.14.328 || git fetch --depth=1 https://github.com/openela/kernel-lts.git tag v4.14.328
           python3 - <<'PY'
-          import subprocess,re,os
+          import subprocess,re
           def out(*a): return subprocess.run(a,capture_output=True,text=True).stdout
-          BASE='origin/kernel-tree-6'; UP='origin/kernel-tree-6-upstream-357'; SH='shock/shockwave'
-          R=[]
-          def cfg(p):
-              m={}
-              if not os.path.exists(p): return m
-              for l in open(p,errors='ignore'):
-                  mm=re.match(r'(CONFIG_[A-Za-z0-9_]+)=(.*)',l)
-                  if mm: m[mm.group(1)]=mm.group(2)
-                  mm=re.match(r'# (CONFIG_[A-Za-z0-9_]+) is not set',l)
-                  if mm: m[mm.group(1)]='n'
-              return m
-          cb,cu,cs=cfg('/tmp/base.config'),cfg('/tmp/up.config'),cfg('/tmp/shock.config')
-          R.append('generated .config counts base=%d up=%d shock=%d'%(len(cb),len(cu),len(cs)))
-          for n in ['base','up','shock']:
-              R.append(n+' defconfig log tail: '+open('/tmp/%s-defconfig.log'%n,errors='ignore').read()[-500:])
-          R.append('\n== GENERATED CONFIG base->up diffs (Kconfig default/dep changes) ==')
-          for k in sorted(set(cb)|set(cu)):
-              if cb.get(k)!=cu.get(k): R.append('%s base=%s up=%s shock=%s'%(k,cb.get(k),cu.get(k),cs.get(k)))
-          R.append('\n== GENERATED CONFIG up vs shock diffs ==')
-          for k in sorted(set(cu)|set(cs)):
-              if cu.get(k)!=cs.get(k): R.append('%s up=%s shock=%s base=%s'%(k,cu.get(k),cs.get(k),cb.get(k)))
-          R.append('\n== SUSFS patch simulation ==')
-          for n in ['base','up','shock']:
-              rej=open('/tmp/%s-rej.txt'%n).read().strip()
-              log=open('/tmp/%s-susfs.log'%n,errors='ignore').read()
-              bad=[l for l in log.splitlines() if 'FAILED' in l or 'reject' in l.lower() or 'malformed' in l.lower()]
-              R.append(n+' rej files: '+rej.replace(chr(10),' '))
-              R.append(n+' bad lines: '+' | '.join(bad[:40]))
-              for f in rej.splitlines():
-                  p=os.path.join('/tmp',n,f)
-                  if os.path.exists(p): R.append('--- '+n+' '+f+'\n'+open(p,errors='ignore').read()[:2000])
-          R.append('\n== deleted/added files base->up ==')
-          R.append(out('git','diff','--name-status','--diff-filter=DA',BASE,UP))
-          boot=re.compile(r'^(arch/arm64/(kernel|mm|boot|include)|kernel/|mm/|init/|drivers/(android|base|block|clock|cpufreq|cpuidle|dma|drm|extcon|fbdev|gpu|i2c|input|iommu|irqchip|md|memory|misc/mediatek|mmc|pinctrl|power|regulator|reset|scsi|soc|spi|thermal|timer|ufs|usb|video|watchdog)|fs/|security/|block/|include/linux/(cred|sched|mm|fs|mount|namespace|selinux|binder))')
-          files=[]
-          for l in out('git','diff','--numstat',BASE,UP).splitlines():
-              p=l.split('\t')
-              if len(p)>=3: files.append(p[2])
           def show(ref,path):
               r=subprocess.run(['git','show',ref+':'+path],capture_output=True)
               return r.stdout if r.returncode==0 else None
-          diffboth=[f for f in files if show(SH,f) not in (None,show(BASE,f),show(UP,f))]
-          R.append('\n== shock-diff-both files (%d) =='%len(diffboth))
-          R.append('\n'.join(diffboth))
-          R.append('\n== ACTUAL DIFF up -> shock, boot paths ==')
-          for f in diffboth:
-              if not boot.search(f): continue
-              d=out('git','diff',UP,SH,'--',f)
-              if len(d.splitlines())>220:
-                  R.append('\n--- %s diff lines=%d (truncated)'%(f,len(d.splitlines())))
-                  R.append('\n'.join(d.splitlines()[:220]))
-              else:
-                  R.append('\n--- '+f); R.append(d)
-          R.append('\n== upstream commit subjects, boot keywords ==')
-          kw=re.compile(r'binder|f2fs|ext4|erofs|overlay|mmc|dm-|device-mapper|verity|selinux|cred|namespace|exec|binfmt|init|kthread|workqueue|sched|arm64|spectre|kvm|mm:|memory|slub|page|irq|timer|clock|cpufreq|cpuidle|idle|regulator|pinctrl|iommu|dma|usb|input|fbdev|drm|gpu|thermal|watchdog|power|reboot|mount|vfs|dentry|inode',re.I)
+          BASE='origin/kernel-tree-6'; UP='origin/kernel-tree-6-upstream-357'; SH='shock/shockwave'; OE='v4.14.357-openela'; ST='v4.14.328'
+          R=[]
+          for n,ref in [('base',BASE),('up',UP),('shock',SH),('openela357',OE),('stable328',ST)]:
+              R.append(n+' '+out('git','log','-1','--format=%h %cs %an %s',ref).strip())
+          R.append('\n== manual/non-upstream commits base..up (author silent/github-actions or fix/adapt) ==')
+          for l in out('git','log','--format=%h %cs %an|%cn %s',BASE+'..'+UP).splitlines():
+              if re.search(r'silent|github-actions|fix|adapt|revert',l,re.I): R.append(l)
+          R.append('\n== version bump commits base..up ==')
           for l in out('git','log','--format=%h %s',BASE+'..'+UP).splitlines():
-              if kw.search(l): R.append(l)
+              if re.search(r'4\.14\.3[0-9][0-9]|Linux 4',l): R.append(l)
+          files=[]
+          for l in out('git','diff','--numstat',BASE,UP).splitlines():
+              p=l.split('\t')
+              if len(p)>=3:
+                  try: a,d=int(p[0]),int(p[1])
+                  except: a=d=0
+                  files.append((p[2],a,d))
+          vendor_loss=[]; incomplete=[]; both=[]
+          for path,a,d in files:
+              b,u,s,oe,st=show(BASE,path),show(UP,path),show(SH,path),show(OE,path),show(ST,path)
+              if u==oe and b!=st and b is not None:
+                  vendor_loss.append((d,a,path,s==b,s==u))
+              if b==st and u!=oe:
+                  incomplete.append((d,a,path))
+          R.append('\n== VENDOR LOSS: up==OpenELA357 but base!=stable328 (%d) =='%len(vendor_loss))
+          for d,a,path,sb,su in sorted(vendor_loss,reverse=True):
+              R.append('+%d -%d shock==base:%s shock==up:%s %s'%(a,d,sb,su,path))
+          R.append('\n== INCOMPLETE: base==stable328 but up!=OpenELA357 (%d) =='%len(incomplete))
+          for d,a,path in sorted(incomplete,reverse=True)[:200]:
+              R.append('+%d -%d %s'%(a,d,path))
+          R.append('\n== diff base->up for vendor-loss boot files ==')
+          boot=re.compile(r'^(drivers/(android|mmc|md|base|misc/mediatek|gpu|video|fbdev|input|usb|power|thermal|cpufreq|clock|irqchip|soc|pinctrl|regulator|iommu|dma)|fs/(f2fs|ext4|overlayfs|erofs)|security/|kernel/|mm/|arch/arm64/|init/|block/)')
+          for d,a,path,sb,su in sorted(vendor_loss,reverse=True):
+              if not boot.search(path): continue
+              diff=out('git','diff',BASE,UP,'--',path)
+              R.append('\n--- %s +%d -%d shock==base:%s'%(path,a,d,sb))
+              R.append('\n'.join(diff.splitlines()[:180]))
           open('report.txt','w').write('\n'.join(R)+'\n')
-          print('\n'.join(R[:120]))
+          print('\n'.join(R[:200]))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: compare-357-report2
+          name: compare-357-report3
           path: report.txt
       - name: Push report branch
         shell: bash
@@ -98,9 +74,9 @@ jobs:
           cp report.txt /tmp/report.txt
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git checkout --orphan diag-357-report2
+          git checkout --orphan diag-357-report3
           git rm -rf . >/dev/null 2>&1 || true
           cp /tmp/report.txt report.txt
           git add report.txt
-          git commit -m 'diag2: config, susfs rejects, boot diffs up vs Shockwave'
-          git push -f origin diag-357-report2
+          git commit -m 'diag3: OpenELA vendor loss'
+          git push -f origin diag-357-report3
