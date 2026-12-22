@@ -1,0 +1,59 @@
+name: Fix upstream 357
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: Branch to patch
+        required: true
+        default: kernel-tree-6-upstream-357
+      message:
+        description: Commit message
+        required: true
+        default: 'f2fs/mmc: fix brace and stray endif from upstream cherry-picks'
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 1
+      - name: Apply fixes
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          def patch(path, pattern, repl, label):
+              s = open(path).read()
+              s2, n = re.subn(pattern, repl, s, count=1, flags=re.S)
+              print(label, 'replacements:', n)
+              if n != 1:
+                  sys.exit('patch failed: ' + label)
+              open(path, 'w').write(s2)
+          patch('fs/f2fs/gc.c',
+                r'(if \(phase == 3\) \{.*?continue;\n)\s*\}\n(\s*if \(!down_write_trylock\()',
+                r'\1\2', 'gc phase3 brace')
+          patch('drivers/mmc/core/block.c',
+                r'(mmc_retune_pause\(card\);\n\s*\}\n)#endif\n(\s*return ret;)',
+                r'\1\2', 'mmc pre endif')
+          patch('drivers/mmc/core/block.c',
+                r'(mmc_retune_unpause\(card\);\n\s*\}\n)#endif\n(\s*return ret;)',
+                r'\1\2', 'mmc post endif')
+          PY
+          git --no-pager diff
+          git --no-pager diff >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit and push
+        env:
+          MSG: ${{ inputs.message }}
+          TARGET: ${{ inputs.target_branch }}
+        run: |
+          git config user.name 'silentxavier'
+          git config user.email 'silentxavier@users.noreply.github.com'
+          git add -A
+          git commit -m "$MSG"
+          git push origin "HEAD:$TARGET"
+          echo "pushed $(git rev-parse --short HEAD) to $TARGET" >> "$GITHUB_STEP_SUMMARY"
