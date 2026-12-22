@@ -1,0 +1,372 @@
+base a48c06ca549d 2026-11-27 mm: enable memcg accounting for Android lmkd | # SPDX-License-Identifier: GPL-2.0 VERSION = 4 PATCHLEVEL = 14 SUBLEVEL = 328
+up 91f2568f4eb7 2026-12-22 tcp: add sysctl_tcp_default_init_rwnd field, sysctl and default | # SPDX-License-Identifier: GPL-2.0 VERSION = 4 PATCHLEVEL = 14 SUBLEVEL = 357
+shock e72358331d44 2026-08-26 arm64: configs: Enable XDP_SOCKETS | # SPDX-License-Identifier: GPL-2.0 VERSION = 4 PATCHLEVEL = 14 SUBLEVEL = 357
+merge-base base/up a48c06ca549d03749c0608ed92f9ad59e9c33705
+commits base..up 2285
+files changed base->up 1809
+categories {'shock==up': 1538, 'shock-diff-both': 265, 'missing-shock': 5, 'shock==base': 1}
+
+== TOP vendor lines deleted base->up but present in Shockwave ==
+shock==base vd=0 del_in_shock=24 +53 -39 drivers/gpu/drm/mediatek/mtk_dsi.c
+
+== BOOT-CRITICAL changed files, shock!=up, sorted deletions ==
+missing-shock vd=0 del_in_shock=0 +0 -1746 drivers/block/sx8.c
+shock-diff-both vd=0 del_in_shock=0 +91 -67 fs/ext4/mballoc.c
+shock==base vd=0 del_in_shock=24 +53 -39 drivers/gpu/drm/mediatek/mtk_dsi.c
+shock-diff-both vd=0 del_in_shock=0 +33 -33 kernel/cred.c
+shock-diff-both vd=0 del_in_shock=7 +6 -32 drivers/mmc/core/block.c
+shock-diff-both vd=0 del_in_shock=0 +89 -24 drivers/base/power/wakeirq.c
+shock-diff-both vd=0 del_in_shock=0 +66 -23 fs/ext4/namei.c
+shock-diff-both vd=0 del_in_shock=0 +27 -23 kernel/trace/trace.c
+shock-diff-both vd=0 del_in_shock=4 +16 -20 drivers/android/binder.c
+shock-diff-both vd=0 del_in_shock=0 +65 -18 fs/ext4/extents.c
+shock-diff-both vd=0 del_in_shock=0 +23 -17 kernel/trace/ring_buffer.c
+shock-diff-both vd=0 del_in_shock=0 +17 -14 security/selinux/selinuxfs.c
+shock-diff-both vd=0 del_in_shock=0 +12 -13 drivers/android/binder_alloc.c
+shock-diff-both vd=0 del_in_shock=0 +21 -13 drivers/usb/core/hub.c
+shock-diff-both vd=0 del_in_shock=0 +13 -12 fs/ext4/super.c
+shock-diff-both vd=0 del_in_shock=0 +12 -12 kernel/time/timekeeping.c
+shock-diff-both vd=0 del_in_shock=0 +25 -10 fs/ext4/inline.c
+shock-diff-both vd=0 del_in_shock=0 +20 -10 mm/memcontrol.c
+shock-diff-both vd=0 del_in_shock=0 +7 -7 drivers/usb/gadget/udc/core.c
+shock-diff-both vd=0 del_in_shock=0 +24 -7 kernel/audit.c
+shock-diff-both vd=0 del_in_shock=1 +12 -7 kernel/bpf/hashtab.c
+shock-diff-both vd=0 del_in_shock=2 +6 -6 fs/f2fs/super.c
+shock-diff-both vd=0 del_in_shock=0 +12 -6 kernel/kprobes.c
+shock-diff-both vd=0 del_in_shock=0 +9 -6 kernel/sched/rt.c
+shock-diff-both vd=0 del_in_shock=0 +1 -6 mm/compaction.c
+shock-diff-both vd=0 del_in_shock=0 +2 -5 fs/ext4/move_extent.c
+shock-diff-both vd=0 del_in_shock=4 +7 -5 kernel/bpf/arraymap.c
+shock-diff-both vd=0 del_in_shock=0 +10 -5 kernel/cgroup/cpuset.c
+shock-diff-both vd=0 del_in_shock=0 +4 -5 kernel/time/ntp.c
+shock-diff-both vd=0 del_in_shock=0 +22 -5 security/smack/smack_lsm.c
+shock-diff-both vd=0 del_in_shock=0 +6 -4 drivers/pinctrl/devicetree.c
+shock-diff-both vd=0 del_in_shock=0 +4 -4 fs/ext4/fsmap.c
+shock-diff-both vd=0 del_in_shock=0 +7 -4 fs/ext4/inode.c
+shock-diff-both vd=0 del_in_shock=1 +7 -4 fs/f2fs/namei.c
+shock-diff-both vd=0 del_in_shock=0 +7 -4 kernel/signal.c
+shock-diff-both vd=0 del_in_shock=0 +26 -4 mm/page-writeback.c
+shock-diff-both vd=0 del_in_shock=0 +6 -4 mm/page_alloc.c
+shock-diff-both vd=0 del_in_shock=0 +12 -4 security/integrity/ima/ima_api.c
+shock-diff-both vd=0 del_in_shock=0 +22 -3 drivers/md/dm-ioctl.c
+shock-diff-both vd=0 del_in_shock=1 +2 -3 drivers/mmc/core/host.c
+shock-diff-both vd=0 del_in_shock=0 +7 -3 drivers/pinctrl/pinctrl-single.c
+shock-diff-both vd=0 del_in_shock=0 +3 -3 drivers/usb/gadget/composite.c
+shock-diff-both vd=0 del_in_shock=0 +11 -3 fs/ext4/xattr.c
+shock-diff-both vd=0 del_in_shock=0 +2 -3 fs/f2fs/gc.c
+shock-diff-both vd=0 del_in_shock=1 +6 -3 kernel/bpf/stackmap.c
+shock-diff-both vd=0 del_in_shock=0 +3 -3 kernel/cgroup/cgroup.c
+shock-diff-both vd=0 del_in_shock=0 +4 -3 kernel/locking/rtmutex.c
+shock-diff-both vd=0 del_in_shock=0 +3 -3 kernel/trace/tracing_map.c
+shock-diff-both vd=0 del_in_shock=1 +3 -3 mm/memory-failure.c
+shock-diff-both vd=0 del_in_shock=0 +6 -3 security/tomoyo/domain.c
+shock-diff-both vd=0 del_in_shock=0 +2 -2 block/bio.c
+shock-diff-both vd=0 del_in_shock=0 +4 -2 drivers/base/bus.c
+shock-diff-both vd=0 del_in_shock=0 +8 -2 drivers/md/dm-table.c
+shock-diff-both vd=0 del_in_shock=2 +10 -2 drivers/mmc/host/dw_mmc.c
+shock-diff-both vd=0 del_in_shock=0 +4 -2 drivers/thermal/thermal_core.c
+shock-diff-both vd=0 del_in_shock=1 +5 -2 fs/f2fs/segment.c
+shock-diff-both vd=0 del_in_shock=0 +18 -2 kernel/events/core.c
+shock-diff-both vd=0 del_in_shock=0 +6 -2 mm/memory.c
+shock-diff-both vd=0 del_in_shock=1 +2 -1 drivers/md/dm-core.h
+shock-diff-both vd=0 del_in_shock=0 +2 -1 drivers/md/dm-verity-fec.c
+shock-diff-both vd=0 del_in_shock=0 +5 -1 drivers/usb/gadget/function/f_fs.c
+shock-diff-both vd=0 del_in_shock=0 +2 -1 fs/ext4/ext4.h
+shock-diff-both vd=0 del_in_shock=0 +1 -1 init/initramfs.c
+shock-diff-both vd=0 del_in_shock=0 +8 -1 kernel/audit_watch.c
+shock-diff-both vd=0 del_in_shock=1 +1 -1 kernel/bpf/map_in_map.c
+shock-diff-both vd=0 del_in_shock=1 +1 -1 kernel/bpf/map_in_map.h
+shock-diff-both vd=0 del_in_shock=0 +2 -1 kernel/trace/trace_event_perf.c
+shock-diff-both vd=0 del_in_shock=0 +1 -1 kernel/trace/trace_functions_graph.c
+shock-diff-both vd=0 del_in_shock=0 +4 -1 mm/vmscan.c
+shock-diff-both vd=0 del_in_shock=0 +1 -1 security/smack/smackfs.c
+shock-diff-both vd=0 del_in_shock=0 +47 -0 drivers/base/core.c
+shock-diff-both vd=0 del_in_shock=0 +14 -0 drivers/input/misc/uinput.c
+shock-diff-both vd=0 del_in_shock=0 +1 -0 drivers/regulator/core.c
+shock-diff-both vd=0 del_in_shock=0 +4 -0 drivers/spi/spi.c
+shock-diff-both vd=0 del_in_shock=0 +3 -0 drivers/usb/gadget/configfs.c
+shock-diff-both vd=0 del_in_shock=0 +2 -0 fs/ext4/ialloc.c
+shock-diff-both vd=0 del_in_shock=0 +15 -0 fs/f2fs/file.c
+shock-diff-both vd=0 del_in_shock=0 +3 -0 fs/f2fs/inode.c
+shock-diff-both vd=0 del_in_shock=0 +3 -0 kernel/bpf/lpm_trie.c
+shock-diff-both vd=0 del_in_shock=0 +2 -0 kernel/exit.c
+shock-diff-both vd=0 del_in_shock=0 +18 -0 kernel/params.c
+shock-diff-both vd=0 del_in_shock=0 +7 -0 kernel/printk/printk.c
+shock-diff-both vd=0 del_in_shock=0 +5 -0 kernel/sysctl.c
+shock-diff-both vd=0 del_in_shock=0 +24 -0 kernel/time/tick-broadcast.c
+shock-diff-both vd=0 del_in_shock=0 +4 -0 kernel/trace/trace_events.c
+shock-diff-both vd=0 del_in_shock=0 +1 -0 kernel/workqueue.c
+shock-diff-both vd=0 del_in_shock=0 +3 -0 mm/shmem.c
+shock-diff-both vd=0 del_in_shock=0 +4 -0 security/apparmor/apparmorfs.c
+shock-diff-both vd=0 del_in_shock=0 +4 -0 security/apparmor/policy_unpack.c
+shock-diff-both vd=0 del_in_shock=0 +17 -0 security/security.c
+shock-diff-both vd=0 del_in_shock=0 +28 -0 security/selinux/hooks.c
+shock-diff-both vd=0 del_in_shock=0 +1 -0 security/tomoyo/tomoyo.c
+
+== shock==base (upstream change not in Shockwave) ==
+vd=0 +53 -39 drivers/gpu/drm/mediatek/mtk_dsi.c
+
+== DEFCONFIG arch/arm64/configs/merlin_defconfig base=495 up=495 shock=476 ==
+-- base->up diffs
+-- up vs shock diffs
+CONFIG_ARM64_ERRATUM_1024718 up=y shock=None
+CONFIG_ARM64_ERRATUM_1188873 up=n shock=None
+CONFIG_ARM64_ERRATUM_1542418 up=n shock=None
+CONFIG_ARM64_ERRATUM_1742098 up=n shock=None
+CONFIG_ARM64_ERRATUM_819472 up=n shock=None
+CONFIG_ARM64_ERRATUM_824069 up=n shock=None
+CONFIG_ARM64_ERRATUM_826319 up=n shock=None
+CONFIG_ARM64_ERRATUM_827319 up=n shock=None
+CONFIG_ARM64_ERRATUM_832075 up=n shock=None
+CONFIG_ARM64_ERRATUM_843419 up=n shock=None
+CONFIG_ARM64_ERRATUM_845719 up=n shock=None
+CONFIG_ARM64_ERRATUM_858921 up=n shock=None
+CONFIG_BLK_CGROUP up=None shock=y
+CONFIG_CAVIUM_ERRATUM_22375 up=n shock=None
+CONFIG_CAVIUM_ERRATUM_23154 up=n shock=None
+CONFIG_CAVIUM_ERRATUM_27456 up=n shock=None
+CONFIG_CAVIUM_ERRATUM_30115 up=n shock=None
+CONFIG_CFG80211_INTERNAL_REGDB up=n shock=y
+CONFIG_CFQ_GROUP_IOSCHED up=None shock=y
+CONFIG_CGROUP_DEBUG up=None shock=y
+CONFIG_CPU_FREQ_MTK up=None shock=y
+CONFIG_CUSTOM_KERNEL_BAROMETER up=n shock=None
+CONFIG_DUAL_ROLE_USB_INTF up=None shock=y
+CONFIG_ENABLE_DEFAULT_TRACERS up=n shock=y
+CONFIG_EROFS_FS up=None shock=y
+CONFIG_EROFS_FS_PCPU_KTHREAD up=None shock=y
+CONFIG_EROFS_FS_PCPU_KTHREAD_HIPRI up=None shock=y
+CONFIG_EXFAT_FS up=None shock=y
+CONFIG_FSL_ERRATUM_A008585 up=n shock=None
+CONFIG_GKI_HACKS_TO_FIX up=None shock=y
+CONFIG_GPIO_SYSFS up=n shock=None
+CONFIG_HISILICON_ERRATUM_161010101 up=n shock=None
+CONFIG_KFENCE up=None shock=y
+CONFIG_KFENCE_NUM_OBJECTS up=None shock=63
+CONFIG_KFENCE_SAMPLE_INTERVAL up=None shock=500
+CONFIG_KSU up=None shock=y
+CONFIG_KSU_DEBUG up=None shock=n
+CONFIG_KSU_ENABLE_FULL_UID_CHECKS up=None shock=n
+CONFIG_KSU_FEATURE_ADBROOT up=None shock=y
+CONFIG_KSU_FEATURE_SULOG up=None shock=y
+CONFIG_KSU_HACK_ARM64_BRANCH_LINK up=None shock=y
+CONFIG_KSU_HEURISTIC_IN_TREE_BUILD up=None shock=y
+CONFIG_KSU_HOSTSREDIRECT up=None shock=y
+CONFIG_KSU_LSM_SECURITY_HOOKS up=None shock=y
+CONFIG_KSU_NOPRINTK up=None shock=n
+CONFIG_KSU_SHELL_HAS_SU_ALWAYS up=None shock=y
+CONFIG_KSU_TAMPER_SYSCALL_TABLE up=None shock=n
+CONFIG_KSU_THRONE_TRACKER_ALWAYS_THREADED up=None shock=y
+CONFIG_LOCALVERSION up="-Pulsar" shock="-ShockwaveKernel-S"
+CONFIG_LOCALVERSION_AUTO up=y shock=n
+CONFIG_LTO_CLANG up=None shock=y
+CONFIG_MEMCG up=y shock=None
+CONFIG_MEMCG_SWAP up=y shock=None
+CONFIG_MEMCG_SWAP_ENABLED up=y shock=None
+CONFIG_MFD_MT6370_PMU up=n shock=None
+CONFIG_MMC_CRYPTO_LEGACY up=None shock=n
+CONFIG_MT6370_PMU_BLED up=n shock=None
+CONFIG_MT6370_PMU_CHARGER up=n shock=None
+CONFIG_MT6370_PMU_DSV up=n shock=None
+CONFIG_MT6370_PMU_FLED up=n shock=None
+CONFIG_MT6370_PMU_LDO up=n shock=None
+CONFIG_MTK_AB_OTA_UPDATER up=n shock=None
+CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH up=n shock=y
+CONFIG_MTK_DRAM_LOG_STORE up=n shock=y
+CONFIG_MTK_DRAM_LOG_STORE_ADDR up=None shock=0x10E700
+CONFIG_MTK_DRAM_LOG_STORE_SIZE up=None shock=0x100
+CONFIG_MTK_DUAL_CHARGER_SUPPORT up=n shock=None
+CONFIG_MTK_ENABLE_GENIEZONE up=n shock=None
+CONFIG_MTK_FPSGO_V3 up=y shock=n
+CONFIG_MTK_HIGH_FRAME_RATE up=n shock=None
+CONFIG_MTK_MET_MEM_ALLOC up=n shock=None
+CONFIG_MTK_MRDUMP_KEY up=None shock=y
+CONFIG_MTK_MT6382_BDG up=n shock=None
+CONFIG_MTK_RAM_CONSOLE up=None shock=n
+CONFIG_MTK_RESYM up=y shock=n
+CONFIG_MTK_SCHED_EAS_POWER_SUPPORT up=y shock=n
+CONFIG_MTK_SELINUX_AEE_WARNING up=None shock=y
+CONFIG_MTK_SWPM up=n shock=None
+CONFIG_MTK_SYSTRACKER_DISABLE up=None shock=y
+CONFIG_MTK_SYSTRACKER_V2 up=None shock=n
+CONFIG_MTK_USB_TYPEC_U3_MUX up=n shock=None
+CONFIG_NOMOUNT up=None shock=y
+CONFIG_NVT_ITO_SELFTEST up=None shock=y
+CONFIG_PSI up=y shock=None
+CONFIG_QCOM_FALKOR_ERRATUM_1003 up=n shock=None
+CONFIG_QCOM_FALKOR_ERRATUM_1009 up=n shock=None
+CONFIG_QCOM_FALKOR_ERRATUM_E1041 up=n shock=None
+CONFIG_QCOM_QDF2400_ERRATUM_0065 up=n shock=None
+CONFIG_RC_CORE up=None shock=y
+CONFIG_RD_LZ4 up=n shock=None
+CONFIG_SND_SOC_CS35L41 up=None shock=y
+CONFIG_SND_SOC_FS16XX up=n shock=None
+CONFIG_SWTP_DRIVER up=None shock=y
+CONFIG_TARGET_PRODUCT_MERLIN up=None shock=y
+CONFIG_TASK_DELAY_ACCT up=n shock=y
+CONFIG_TCPC_FUSB303 up=n shock=None
+CONFIG_TCPC_MT6370 up=n shock=None
+CONFIG_TCPC_RT1711H up=n shock=None
+CONFIG_TOUCHSCREEN_MTK_TOUCH up=n shock=None
+CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI up=None shock=y
+CONFIG_TOUCHSCREEN_NT36xxx_SPI up=y shock=None
+CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE up=None shock=y
+CONFIG_USB_POWER_DELIVERY up=n shock=None
+CONFIG_USERFAULTFD up=None shock=y
+CONFIG_WIREGUARD up=None shock=y
+CONFIG_WLAN_VENDOR_ADMTEK up=n shock=None
+CONFIG_WLAN_VENDOR_ATH up=n shock=None
+CONFIG_WLAN_VENDOR_ATMEL up=n shock=None
+CONFIG_WLAN_VENDOR_BROADCOM up=n shock=None
+CONFIG_WLAN_VENDOR_CISCO up=n shock=None
+CONFIG_WLAN_VENDOR_INTEL up=n shock=None
+CONFIG_WLAN_VENDOR_INTERSIL up=n shock=None
+CONFIG_WLAN_VENDOR_MARVELL up=n shock=None
+CONFIG_WLAN_VENDOR_QUANTENNA up=n shock=None
+CONFIG_WLAN_VENDOR_RALINK up=n shock=None
+CONFIG_WLAN_VENDOR_REALTEK up=n shock=None
+CONFIG_WLAN_VENDOR_RSI up=n shock=None
+CONFIG_WLAN_VENDOR_ST up=n shock=None
+CONFIG_WLAN_VENDOR_TI up=n shock=None
+CONFIG_WLAN_VENDOR_ZYDAS up=n shock=None
+CONFIG_XDP_SOCKETS up=None shock=y
+
+== DEFCONFIG arch/arm64/configs/lancelot_defconfig base=491 up=491 shock=464 ==
+-- base->up diffs
+-- up vs shock diffs
+CONFIG_ARM64_ERRATUM_1024718 up=y shock=None
+CONFIG_ARM64_ERRATUM_1188873 up=n shock=None
+CONFIG_ARM64_ERRATUM_1542418 up=n shock=None
+CONFIG_ARM64_ERRATUM_1742098 up=n shock=None
+CONFIG_ARM64_ERRATUM_819472 up=n shock=None
+CONFIG_ARM64_ERRATUM_824069 up=n shock=None
+CONFIG_ARM64_ERRATUM_826319 up=n shock=None
+CONFIG_ARM64_ERRATUM_827319 up=n shock=None
+CONFIG_ARM64_ERRATUM_832075 up=n shock=None
+CONFIG_ARM64_ERRATUM_843419 up=n shock=None
+CONFIG_ARM64_ERRATUM_845719 up=n shock=None
+CONFIG_ARM64_ERRATUM_858921 up=n shock=None
+CONFIG_BLK_CGROUP up=None shock=y
+CONFIG_CAVIUM_ERRATUM_22375 up=n shock=None
+CONFIG_CAVIUM_ERRATUM_23154 up=n shock=None
+CONFIG_CAVIUM_ERRATUM_27456 up=n shock=None
+CONFIG_CAVIUM_ERRATUM_30115 up=n shock=None
+CONFIG_CFG80211_INTERNAL_REGDB up=n shock=y
+CONFIG_CFQ_GROUP_IOSCHED up=None shock=y
+CONFIG_CGROUP_DEBUG up=None shock=y
+CONFIG_CPU_FREQ_MTK up=None shock=y
+CONFIG_CPU_THERMAL up=n shock=None
+CONFIG_CUSTOM_KERNEL_BAROMETER up=n shock=None
+CONFIG_CUSTOM_KERNEL_UNCALI_GYRO_SENSOR up=n shock=None
+CONFIG_DUAL_ROLE_USB_INTF up=None shock=y
+CONFIG_ENABLE_DEFAULT_TRACERS up=n shock=y
+CONFIG_EROFS_FS up=None shock=y
+CONFIG_EROFS_FS_PCPU_KTHREAD up=None shock=y
+CONFIG_EROFS_FS_PCPU_KTHREAD_HIPRI up=None shock=y
+CONFIG_EXFAT_FS up=None shock=y
+CONFIG_FSL_ERRATUM_A008585 up=n shock=None
+CONFIG_GKI_HACKS_TO_FIX up=None shock=y
+CONFIG_GPIO_SYSFS up=n shock=None
+CONFIG_HISILICON_ERRATUM_161010101 up=n shock=None
+CONFIG_KFENCE up=None shock=y
+CONFIG_KFENCE_NUM_OBJECTS up=None shock=63
+CONFIG_KFENCE_SAMPLE_INTERVAL up=None shock=500
+CONFIG_KSU up=None shock=y
+CONFIG_KSU_DEBUG up=None shock=n
+CONFIG_KSU_ENABLE_FULL_UID_CHECKS up=None shock=n
+CONFIG_KSU_FEATURE_ADBROOT up=None shock=y
+CONFIG_KSU_FEATURE_SULOG up=None shock=y
+CONFIG_KSU_HACK_ARM64_BRANCH_LINK up=None shock=y
+CONFIG_KSU_HEURISTIC_IN_TREE_BUILD up=None shock=y
+CONFIG_KSU_HOSTSREDIRECT up=None shock=y
+CONFIG_KSU_LSM_SECURITY_HOOKS up=None shock=y
+CONFIG_KSU_NOPRINTK up=None shock=n
+CONFIG_KSU_SHELL_HAS_SU_ALWAYS up=None shock=y
+CONFIG_KSU_TAMPER_SYSCALL_TABLE up=None shock=n
+CONFIG_KSU_THRONE_TRACKER_ALWAYS_THREADED up=None shock=y
+CONFIG_LCD_CLASS_DEVICE up=None shock=n
+CONFIG_LOCALVERSION up="-photon" shock="-ShockwaveKernel-S"
+CONFIG_LOCALVERSION_AUTO up=y shock=n
+CONFIG_LTO_CLANG up=None shock=y
+CONFIG_MFD_MT6370_PMU up=n shock=None
+CONFIG_MMC_CRYPTO_LEGACY up=None shock=n
+CONFIG_MT6370_PMU_BLED up=n shock=None
+CONFIG_MT6370_PMU_CHARGER up=n shock=None
+CONFIG_MT6370_PMU_DSV up=n shock=None
+CONFIG_MT6370_PMU_FLED up=n shock=None
+CONFIG_MT6370_PMU_LDO up=n shock=None
+CONFIG_MTK_AB_OTA_UPDATER up=n shock=None
+CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH up=n shock=y
+CONFIG_MTK_DRAM_LOG_STORE up=n shock=y
+CONFIG_MTK_DRAM_LOG_STORE_ADDR up=None shock=0x10E700
+CONFIG_MTK_DRAM_LOG_STORE_SIZE up=None shock=0x100
+CONFIG_MTK_DUAL_CHARGER_SUPPORT up=n shock=None
+CONFIG_MTK_ENABLE_GENIEZONE up=n shock=None
+CONFIG_MTK_FPSGO_V3 up=y shock=n
+CONFIG_MTK_HIGH_FRAME_RATE up=n shock=None
+CONFIG_MTK_LENS_DW9714AF_SUPPOR up=None shock=y
+CONFIG_MTK_LENS_DW9714VAF_SUPPORT up=n shock=None
+CONFIG_MTK_LENS_DW9800WAF_SUPPORT up=n shock=None
+CONFIG_MTK_MET_MEM_ALLOC up=n shock=None
+CONFIG_MTK_MRDUMP_KEY up=None shock=y
+CONFIG_MTK_MT6382_BDG up=n shock=None
+CONFIG_MTK_RAM_CONSOLE up=None shock=n
+CONFIG_MTK_RESYM up=y shock=n
+CONFIG_MTK_REVERSE_CHG_ENABLE up=n shock=None
+CONFIG_MTK_SCHED_EAS_POWER_SUPPORT up=y shock=n
+CONFIG_MTK_SELINUX_AEE_WARNING up=None shock=n
+CONFIG_MTK_SWPM up=n shock=None
+CONFIG_MTK_SYSTRACKER_DISABLE up=None shock=y
+CONFIG_MTK_SYSTRACKER_V2 up=None shock=n
+CONFIG_MTK_UNCALI_GYROHUB up=n shock=None
+CONFIG_MTK_USB_TYPEC_U3_MUX up=n shock=None
+CONFIG_NOMOUNT up=None shock=y
+CONFIG_PANIC_ON_OOPS up=n shock=None
+CONFIG_QCOM_FALKOR_ERRATUM_1003 up=n shock=None
+CONFIG_QCOM_FALKOR_ERRATUM_1009 up=n shock=None
+CONFIG_QCOM_FALKOR_ERRATUM_E1041 up=n shock=None
+CONFIG_QCOM_QDF2400_ERRATUM_0065 up=n shock=None
+CONFIG_RC_CORE up=None shock=y
+CONFIG_RD_LZ4 up=n shock=None
+CONFIG_SND_SOC_FS16XX up=n shock=None
+CONFIG_STATIC_USERMODEHELPER_PATH up="/system_ext/bin/aee_core_forwarder" shock=None
+CONFIG_SWITCH up=n shock=None
+CONFIG_TARGET_PRODUCT_LANCELOT up=None shock=y
+CONFIG_TASK_DELAY_ACCT up=n shock=None
+CONFIG_TCPC_MT6370 up=n shock=None
+CONFIG_TCPC_RT1711H up=n shock=None
+CONFIG_TCPC_WUSB3801 up=n shock=y
+CONFIG_TOUCHSCREEN_FTS_DIRECTORY up="focaltech_touch" shock=None
+CONFIG_TOUCHSCREEN_MTK_NT36672 up=None shock=y
+CONFIG_TOUCHSCREEN_MTK_TOUCH up=n shock=None
+CONFIG_TOUCHSCREEN_NT36xxx_SPI up=y shock=None
+CONFIG_USB_POWER_DELIVERY up=n shock=None
+CONFIG_USERFAULTFD up=None shock=y
+CONFIG_WIREGUARD up=None shock=y
+CONFIG_WLAN_VENDOR_ADMTEK up=n shock=None
+CONFIG_WLAN_VENDOR_ATH up=n shock=None
+CONFIG_WLAN_VENDOR_ATMEL up=n shock=None
+CONFIG_WLAN_VENDOR_BROADCOM up=n shock=None
+CONFIG_WLAN_VENDOR_CISCO up=n shock=None
+CONFIG_WLAN_VENDOR_INTEL up=n shock=None
+CONFIG_WLAN_VENDOR_INTERSIL up=n shock=None
+CONFIG_WLAN_VENDOR_MARVELL up=n shock=None
+CONFIG_WLAN_VENDOR_QUANTENNA up=n shock=None
+CONFIG_WLAN_VENDOR_RALINK up=n shock=None
+CONFIG_WLAN_VENDOR_REALTEK up=n shock=None
+CONFIG_WLAN_VENDOR_RSI up=n shock=None
+CONFIG_WLAN_VENDOR_ST up=n shock=None
+CONFIG_WLAN_VENDOR_TI up=n shock=None
+CONFIG_WLAN_VENDOR_ZYDAS up=n shock=None
+CONFIG_XDP_SOCKETS up=None shock=y
+
+== DTS merlin/mt6768 hashes ==
+base 100644 blob 3bd573ffe4420de30d02ca604466eb40a1833b02	arch/arm64/boot/dts/mediatek/bat_setting/mt6768_battery_prop.dtsi ; 100644 blob c5e00343e8253b24a47b215c1a44e1a49cf0609e	arch/arm64/boot/dts/mediatek/bat_setting/mt6768_battery_table.dtsi ; 100644 blob 9f1ddef822f781a10aa2b68432e910ea0c1f1f73	arch/arm64/boot/dts/mediatek/cust_mt6768_camera.dtsi ; 100644 blob d1d732247a85c81428087e89cdfffd711f9dedb3	arch/arm64/boot/dts/mediatek/cust_mt6768_lancelot_camera.dtsi ; 100644 blob 2308e0dd96d0589f7ec278aa13fb0a954770ddf2	arch/arm64/boot/dts/mediatek/cust_mt6768_merlin_camera.dtsi ; 100644 blob 77e9937b034bb9185784e551781444eaa3a58fc6	arch/arm64/boot/dts/mediatek/cust_mt6768_msdc.dtsi ; 100644 blob 06ad249e5721cc5e512ca30f7d9a6d69780c8a74	arch/arm64/boot/dts/mediatek/cust_mt6768_selene_camera.dtsi ; 100644 blob ce399c55474e87cf922cd5f9bb8c77f8fecb5183	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2160.dtsi ; 100644 blob f8f980bb1592c40f3ee10d46d4d11db17cd12032	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2160_180.dtsi ; 100644 blob cc489e01adf682b545324ef66e7bfc934d4b717a	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2400.dtsi ; 100644 blob d30484603b3d07249328638c9326be92248cb7f4	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_120hz.dtsi ; 100644 blob b41afc402648311bf3f53e0c5ab2ee336a5c922f	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_eos_1080x2400.dtsi ; 100644 blob 939d717d3c907aebc5f29d39987cf3e7302e169d	arch/arm64/boot/dts/mediatek/merlin.dts ; 100644 blob 0527a0ae934c4cb90079b8cae0249a502626c843	arch/arm64/boot/dts/mediatek/merlin/cust.dtsi ; 100644 blob 159d6c86e80c7585ca93baa892fe836603399c2f	arch/arm64/boot/dts/mediatek/mt6768.dts
+up 100644 blob 3bd573ffe4420de30d02ca604466eb40a1833b02	arch/arm64/boot/dts/mediatek/bat_setting/mt6768_battery_prop.dtsi ; 100644 blob c5e00343e8253b24a47b215c1a44e1a49cf0609e	arch/arm64/boot/dts/mediatek/bat_setting/mt6768_battery_table.dtsi ; 100644 blob 9f1ddef822f781a10aa2b68432e910ea0c1f1f73	arch/arm64/boot/dts/mediatek/cust_mt6768_camera.dtsi ; 100644 blob d1d732247a85c81428087e89cdfffd711f9dedb3	arch/arm64/boot/dts/mediatek/cust_mt6768_lancelot_camera.dtsi ; 100644 blob 2308e0dd96d0589f7ec278aa13fb0a954770ddf2	arch/arm64/boot/dts/mediatek/cust_mt6768_merlin_camera.dtsi ; 100644 blob 77e9937b034bb9185784e551781444eaa3a58fc6	arch/arm64/boot/dts/mediatek/cust_mt6768_msdc.dtsi ; 100644 blob 06ad249e5721cc5e512ca30f7d9a6d69780c8a74	arch/arm64/boot/dts/mediatek/cust_mt6768_selene_camera.dtsi ; 100644 blob ce399c55474e87cf922cd5f9bb8c77f8fecb5183	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2160.dtsi ; 100644 blob f8f980bb1592c40f3ee10d46d4d11db17cd12032	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2160_180.dtsi ; 100644 blob cc489e01adf682b545324ef66e7bfc934d4b717a	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2400.dtsi ; 100644 blob d30484603b3d07249328638c9326be92248cb7f4	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_120hz.dtsi ; 100644 blob b41afc402648311bf3f53e0c5ab2ee336a5c922f	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_eos_1080x2400.dtsi ; 100644 blob 939d717d3c907aebc5f29d39987cf3e7302e169d	arch/arm64/boot/dts/mediatek/merlin.dts ; 100644 blob 0527a0ae934c4cb90079b8cae0249a502626c843	arch/arm64/boot/dts/mediatek/merlin/cust.dtsi ; 100644 blob 159d6c86e80c7585ca93baa892fe836603399c2f	arch/arm64/boot/dts/mediatek/mt6768.dts
+shock 100644 blob b7d88c8f02bbc94740a53f0b59cfc3c08660e6d6	arch/arm64/boot/dts/mediatek/bat_setting/mt6768_battery_prop.dtsi ; 100644 blob c5e00343e8253b24a47b215c1a44e1a49cf0609e	arch/arm64/boot/dts/mediatek/bat_setting/mt6768_battery_table.dtsi ; 100644 blob 3c5e3103e56d51acf5a6368beb53b5ee935ee683	arch/arm64/boot/dts/mediatek/cust_mt6768_camera.dtsi ; 100644 blob 2977cfd5ef3f88f27b95c46984d1cc61c6e74f67	arch/arm64/boot/dts/mediatek/cust_mt6768_lancelot_camera.dtsi ; 100644 blob 77e9937b034bb9185784e551781444eaa3a58fc6	arch/arm64/boot/dts/mediatek/cust_mt6768_msdc.dtsi ; 100644 blob ce399c55474e87cf922cd5f9bb8c77f8fecb5183	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2160.dtsi ; 100644 blob f8f980bb1592c40f3ee10d46d4d11db17cd12032	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1080x2160_180.dtsi ; 100644 blob 72018da23bc3eaa7e9adff32f1209ba3bdbf0759	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_1200x2000.dtsi ; 100644 blob d30484603b3d07249328638c9326be92248cb7f4	arch/arm64/boot/dts/mediatek/cust_mt6768_touch_120hz.dtsi ; 100644 blob d2105eb938f047a864a2b15918ba02cbcb0f1ec6	arch/arm64/boot/dts/mediatek/merlin.dts ; 100644 blob 0527a0ae934c4cb90079b8cae0249a502626c843	arch/arm64/boot/dts/mediatek/merlin/cust.dtsi ; 100644 blob 3d2d1bd66f3310cce2c0a166c3a8cea16c18063f	arch/arm64/boot/dts/mediatek/mt6768.dts
+
+== conflict markers in up ==
+
+
+== upstream commits touching boot paths (base..up) ==
+total 2285
