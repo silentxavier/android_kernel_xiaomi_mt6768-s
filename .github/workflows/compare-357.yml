@@ -1,0 +1,113 @@
+name: Compare 357
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compare canis upstream-357 vs Shockwave 357
+        shell: bash
+        run: |
+          set -e
+          git fetch --depth=1 https://github.com/MrShockWAVEog/android_kernel_xiaomi_mt6768-s.git shockwave:refs/remotes/shock/shockwave
+          python3 - <<'PY'
+          import subprocess,re,collections
+          def out(*a):
+              return subprocess.run(a,capture_output=True,text=True).stdout
+          def show(ref,path):
+              r=subprocess.run(['git','show',ref+':'+path],capture_output=True)
+              return r.stdout.decode('utf-8','ignore') if r.returncode==0 else None
+          BASE='origin/kernel-tree-6'; UP='origin/kernel-tree-6-upstream-357'; SH='shock/shockwave'
+          R=[]
+          for n,ref in [('base',BASE),('up',UP),('shock',SH)]:
+              mk=show(ref,'Makefile') or ''
+              R.append(n+' '+out('git','log','-1','--format=%h %cs %s',ref).strip()+' | '+ ' '.join(mk.splitlines()[:4]))
+          R.append('merge-base base/up '+out('git','merge-base',BASE,UP).strip())
+          R.append('commits base..up '+out('git','rev-list','--count',BASE+'..'+UP).strip())
+          num=out('git','diff','--numstat',BASE,UP).splitlines()
+          files=[]
+          for l in num:
+              p=l.split('\t')
+              if len(p)>=3:
+                  try: a,d=int(p[0]),int(p[1])
+                  except: a=d=0
+                  files.append((p[2],a,d))
+          R.append('files changed base->up %d'%len(files))
+          cats=collections.Counter(); rows=[]
+          vend=re.compile(r'MTK|Mediatek|mediatek|XIAOMI|Xiaomi|ANDROID|android|merlin|lancelot|mt6768|MT6768')
+          boot=re.compile(r'^(arch/arm64/(kernel|mm|boot|include)|kernel/|mm/|init/|drivers/(android|base|block|clock|cpufreq|cpuidle|dma|drm|extcon|fbdev|gpu|i2c|input|iommu|irqchip|md|memory|misc/mediatek|mmc|pinctrl|power|regulator|reset|scsi|soc|spi|thermal|timer|ufs|usb|video|watchdog)|fs/(f2fs|ext4|erofs|overlayfs)|security/|block/)')
+          for path,a,d in files:
+              b=show(BASE,path); u=show(UP,path); s=show(SH,path)
+              if s is None: cat='missing-shock'
+              elif s==u: cat='shock==up'
+              elif s==b: cat='shock==base'
+              else: cat='shock-diff-both'
+              cats[cat]+=1
+              def lines(x): return set(l.strip() for l in (x or '').splitlines() if len(l.strip())>12)
+              bl,ul,sl=lines(b),lines(u),lines(s)
+              deleted=(bl-ul)&sl
+              vdel=[l for l in deleted if vend.search(l)]
+              rows.append((len(vdel),len(deleted),d,a,cat,path,sorted(vdel)[:6]))
+          R.append('categories '+str(dict(cats)))
+          R.append('\n== TOP vendor lines deleted base->up but present in Shockwave ==')
+          for vd,dl,d,a,cat,path,ex in sorted(rows,reverse=True)[:90]:
+              if vd==0 and dl<20: continue
+              R.append('%s vd=%d del_in_shock=%d +%d -%d %s'%(cat,vd,dl,a,d,path))
+              for e in ex: R.append('    '+e[:180])
+          R.append('\n== BOOT-CRITICAL changed files, shock!=up, sorted deletions ==')
+          for vd,dl,d,a,cat,path,ex in sorted([r for r in rows if boot.search(r[5]) and r[4]!='shock==up'],key=lambda x:-x[2])[:120]:
+              R.append('%s vd=%d del_in_shock=%d +%d -%d %s'%(cat,vd,dl,a,d,path))
+          R.append('\n== shock==base (upstream change not in Shockwave) ==')
+          for vd,dl,d,a,cat,path,ex in sorted([r for r in rows if r[4]=='shock==base'],key=lambda x:-x[2]):
+              R.append('vd=%d +%d -%d %s'%(vd,a,d,path))
+          def cfg(ref,path):
+              x=show(ref,path) or ''; m={}
+              for l in x.splitlines():
+                  mm=re.match(r'(CONFIG_[A-Za-z0-9_]+)=(.*)',l)
+                  if mm: m[mm.group(1)]=mm.group(2)
+                  mm=re.match(r'# (CONFIG_[A-Za-z0-9_]+) is not set',l)
+                  if mm: m[mm.group(1)]='n'
+              return m
+          for path in ['arch/arm64/configs/merlin_defconfig','arch/arm64/configs/lancelot_defconfig']:
+              cb,cu,cs=cfg(BASE,path),cfg(UP,path),cfg(SH,path)
+              R.append('\n== DEFCONFIG %s base=%d up=%d shock=%d =='%(path,len(cb),len(cu),len(cs)))
+              R.append('-- base->up diffs')
+              for k in sorted(set(cb)|set(cu)):
+                  if cb.get(k)!=cu.get(k): R.append('%s base=%s up=%s'%(k,cb.get(k),cu.get(k)))
+              R.append('-- up vs shock diffs')
+              for k in sorted(set(cu)|set(cs)):
+                  if cu.get(k)!=cs.get(k): R.append('%s up=%s shock=%s'%(k,cu.get(k),cs.get(k)))
+          R.append('\n== DTS merlin/mt6768 hashes ==')
+          for ref,n in [(BASE,'base'),(UP,'up'),(SH,'shock')]:
+              lst=out('git','ls-tree','-r',ref,'arch/arm64/boot/dts/mediatek/').splitlines()
+              sel=[l for l in lst if re.search(r'merlin|mt6768',l)]
+              R.append(n+' '+' ; '.join(sel[:40]))
+          R.append('\n== conflict markers in up ==')
+          R.append(out('git','grep','-n','-E','^(<<<<<<<|>>>>>>>)',UP,'--','*.c','*.h')[:4000])
+          R.append('\n== upstream commits touching boot paths (base..up) ==')
+          log=out('git','log','--format=%h %s',BASE+'..'+UP).splitlines()
+          R.append('total %d'%len(log))
+          open('report.txt','w').write('\n'.join(R)+'\n')
+          print('\n'.join(R[:160]))
+          PY
+          head -c 60000 report.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compare-357-report
+          path: report.txt
+      - name: Push report branch
+        shell: bash
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout --orphan diag-357-report
+          git rm -rf . >/dev/null 2>&1 || true
+          git add report.txt
+          git commit -m 'diag: compare canis upstream-357 vs Shockwave 357'
+          git push -f origin diag-357-report
