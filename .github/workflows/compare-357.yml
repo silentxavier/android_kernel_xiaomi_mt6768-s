@@ -4,79 +4,29 @@ on:
 permissions:
   contents: write
 jobs:
-  compare:
+  fix:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Diag3 OpenELA vendor loss and manual fixes
+          ref: kernel-tree-6-upstream-357
+      - name: Revert Android boot-path subsystems to base 328
         shell: bash
         run: |
-          set -x
-          git fetch --depth=1 https://github.com/MrShockWAVEog/android_kernel_xiaomi_mt6768-s.git shockwave:refs/remotes/shock/shockwave
-          git fetch --depth=1 https://github.com/openela/kernel-lts.git tag v4.14.357-openela
-          git fetch --depth=1 https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git tag v4.14.328 || git fetch --depth=1 https://github.com/openela/kernel-lts.git tag v4.14.328
-          python3 - <<'PY'
-          import subprocess,re
-          def out(*a): return subprocess.run(a,capture_output=True,text=True).stdout
-          def show(ref,path):
-              r=subprocess.run(['git','show',ref+':'+path],capture_output=True)
-              return r.stdout if r.returncode==0 else None
-          BASE='origin/kernel-tree-6'; UP='origin/kernel-tree-6-upstream-357'; SH='shock/shockwave'; OE='v4.14.357-openela'; ST='v4.14.328'
-          R=[]
-          for n,ref in [('base',BASE),('up',UP),('shock',SH),('openela357',OE),('stable328',ST)]:
-              R.append(n+' '+out('git','log','-1','--format=%h %cs %an %s',ref).strip())
-          R.append('\n== manual/non-upstream commits base..up (author silent/github-actions or fix/adapt) ==')
-          for l in out('git','log','--format=%h %cs %an|%cn %s',BASE+'..'+UP).splitlines():
-              if re.search(r'silent|github-actions|fix|adapt|revert',l,re.I): R.append(l)
-          R.append('\n== version bump commits base..up ==')
-          for l in out('git','log','--format=%h %s',BASE+'..'+UP).splitlines():
-              if re.search(r'4\.14\.3[0-9][0-9]|Linux 4',l): R.append(l)
-          files=[]
-          for l in out('git','diff','--numstat',BASE,UP).splitlines():
-              p=l.split('\t')
-              if len(p)>=3:
-                  try: a,d=int(p[0]),int(p[1])
-                  except: a=d=0
-                  files.append((p[2],a,d))
-          vendor_loss=[]; incomplete=[]; both=[]
-          for path,a,d in files:
-              b,u,s,oe,st=show(BASE,path),show(UP,path),show(SH,path),show(OE,path),show(ST,path)
-              if u==oe and b!=st and b is not None:
-                  vendor_loss.append((d,a,path,s==b,s==u))
-              if b==st and u!=oe:
-                  incomplete.append((d,a,path))
-          R.append('\n== VENDOR LOSS: up==OpenELA357 but base!=stable328 (%d) =='%len(vendor_loss))
-          for d,a,path,sb,su in sorted(vendor_loss,reverse=True):
-              R.append('+%d -%d shock==base:%s shock==up:%s %s'%(a,d,sb,su,path))
-          R.append('\n== INCOMPLETE: base==stable328 but up!=OpenELA357 (%d) =='%len(incomplete))
-          for d,a,path in sorted(incomplete,reverse=True)[:200]:
-              R.append('+%d -%d %s'%(a,d,path))
-          R.append('\n== diff base->up for vendor-loss boot files ==')
-          boot=re.compile(r'^(drivers/(android|mmc|md|base|misc/mediatek|gpu|video|fbdev|input|usb|power|thermal|cpufreq|clock|irqchip|soc|pinctrl|regulator|iommu|dma)|fs/(f2fs|ext4|overlayfs|erofs)|security/|kernel/|mm/|arch/arm64/|init/|block/)')
-          for d,a,path,sb,su in sorted(vendor_loss,reverse=True):
-              if not boot.search(path): continue
-              diff=out('git','diff',BASE,UP,'--',path)
-              R.append('\n--- %s +%d -%d shock==base:%s'%(path,a,d,sb))
-              R.append('\n'.join(diff.splitlines()[:180]))
-          open('report.txt','w').write('\n'.join(R)+'\n')
-          print('\n'.join(R[:200]))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: compare-357-report3
-          path: report.txt
-      - name: Push report branch
-        shell: bash
-        run: |
-          cp report.txt /tmp/report.txt
+          set -eux
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git checkout --orphan diag-357-report3
-          git rm -rf . >/dev/null 2>&1 || true
-          cp /tmp/report.txt report.txt
-          git add report.txt
-          git commit -m 'diag3: OpenELA vendor loss'
-          git push -f origin diag-357-report3
+          BASE=origin/kernel-tree-6
+          echo "before: $(git log -1 --format='%h %s')"
+          head -4 Makefile
+          paths="fs/f2fs fs/ext4 fs/overlayfs drivers/android drivers/mmc drivers/md security/selinux include/linux/f2fs_fs.h include/linux/cred.h include/linux/mmc include/uapi/linux/android kernel/cred.c kernel/kthread.c include/linux/kthread.h fs/namespace.c fs/exec.c fs/open.c fs/namei.c fs/stat.c fs/read_write.c fs/dcache.c fs/inode.c fs/super.c fs/block_dev.c include/linux/fs.h include/linux/mount.h include/linux/namespace.h"
+          for p in $paths; do git checkout $BASE -- "$p" 2>/dev/null || echo "skip $p"; done
+          git status --short | head -100
+          git diff --cached --stat | tail -20
+          if git diff --cached --quiet; then echo 'no changes'; exit 0; fi
+          git commit -m 'fix: revert Android boot-path subsystems to 4.14.328 base' -m 'Upstream 357 cherry-picks conflicted/manual-fixed in f2fs, dm, selinux, binder, mmc (Android APIs: f2fs_err, DM_WAIT_DEV_MAX_TIME, selinuxfs mutex, rename brace). Shockwave 357 boots with its own adapted binder/selinux/f2fs/dm; canis base 328 booted with these versions. Restore base versions of f2fs/ext4/overlayfs/dm/mmc/binder/selinux/cred/namespace/exec/open/namei/stat/kthread, keep 4.14.357 elsewhere. Bisect bundle for stuck-at-logo; re-apply per-subsystem after boot test.'
+          git push origin HEAD:kernel-tree-6-upstream-357
+          echo "after: $(git log -1 --format='%h %s')"
+          head -4 Makefile
