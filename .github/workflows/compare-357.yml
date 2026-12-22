@@ -12,7 +12,7 @@ jobs:
         with:
           fetch-depth: 0
           ref: kernel-tree-6-upstream-357
-      - name: Revert Android boot-path subsystems to base 328
+      - name: Revert remaining KSU/SUSFS hook files to base 328
         shell: bash
         run: |
           set -eux
@@ -20,13 +20,11 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           BASE=origin/kernel-tree-6
           echo "before: $(git log -1 --format='%h %s')"
-          head -4 Makefile
-          paths="fs/f2fs fs/ext4 fs/overlayfs drivers/android drivers/mmc drivers/md security/selinux include/linux/f2fs_fs.h include/linux/cred.h include/linux/mmc include/uapi/linux/android kernel/cred.c kernel/kthread.c include/linux/kthread.h fs/namespace.c fs/exec.c fs/open.c fs/namei.c fs/stat.c fs/read_write.c fs/dcache.c fs/inode.c fs/super.c fs/block_dev.c include/linux/fs.h include/linux/mount.h include/linux/namespace.h"
+          paths="drivers/input/input.c fs/devpts/inode.c fs/readdir.c fs/proc/base.c fs/proc/cmdline.c fs/proc/fd.c fs/proc/task_mmu.c fs/proc/proc_namespace.c fs/statfs.c fs/notify/fdinfo.c kernel/sys.c kernel/kallsyms.c block/ioprio.c include/linux/namei.h include/linux/path.h include/linux/dcache.h include/linux/cred.h"
           for p in $paths; do git checkout $BASE -- "$p" 2>/dev/null || echo "skip $p"; done
-          git status --short | head -100
-          git diff --cached --stat | tail -20
+          git status --short
+          git diff --cached --stat
           if git diff --cached --quiet; then echo 'no changes'; exit 0; fi
-          git commit -m 'fix: revert Android boot-path subsystems to 4.14.328 base' -m 'Upstream 357 cherry-picks conflicted/manual-fixed in f2fs, dm, selinux, binder, mmc (Android APIs: f2fs_err, DM_WAIT_DEV_MAX_TIME, selinuxfs mutex, rename brace). Shockwave 357 boots with its own adapted binder/selinux/f2fs/dm; canis base 328 booted with these versions. Restore base versions of f2fs/ext4/overlayfs/dm/mmc/binder/selinux/cred/namespace/exec/open/namei/stat/kthread, keep 4.14.357 elsewhere. Bisect bundle for stuck-at-logo; re-apply per-subsystem after boot test.'
+          git commit -m 'fix: revert remaining KSU/SUSFS hook files to 4.14.328 base' -m 'KSU_HOOKS_PATCH touches input/devpts/exec/namespace/open/read_write/stat/selinux-hooks; SUSFS candidates include readdir/proc/sys/kallsyms/statfs/fdinfo. Exec/namespace/open/read_write/stat/selinux already reverted in previous commit; revert the rest so manual hooks land exactly as on booting base 328 (build #44), not on upstream-357 fs/ context.'
           git push origin HEAD:kernel-tree-6-upstream-357
           echo "after: $(git log -1 --format='%h %s')"
-          head -4 Makefile
