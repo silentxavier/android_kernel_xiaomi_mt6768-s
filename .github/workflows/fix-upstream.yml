@@ -10,7 +10,7 @@ on:
       message:
         description: Commit message
         required: true
-        default: 'f2fs/mmc: fix brace and stray endif from upstream cherry-picks'
+        default: 'f2fs: use f2fs_err family instead of f2fs_msg'
 
 permissions:
   contents: write
@@ -26,23 +26,25 @@ jobs:
       - name: Apply fixes
         run: |
           python3 - <<'PY'
-          import re, sys
-          def patch(path, pattern, repl, label):
+          import glob, re, sys
+          level = {'EMERG':'err','ALERT':'err','CRIT':'err','ERR':'err',
+                   'WARNING':'warn','NOTICE':'notice','INFO':'info','DEBUG':'debug'}
+          pat = re.compile(r'f2fs_msg\(\s*(?:sbi->sb|sb)\s*,\s*KERN_(EMERG|ALERT|CRIT|ERR|WARNING|NOTICE|INFO|DEBUG)\s*,')
+          total = 0
+          for path in sorted(glob.glob('fs/f2fs/*.c') + glob.glob('fs/f2fs/*.h')):
               s = open(path).read()
-              s2, n = re.subn(pattern, repl, s, count=1, flags=re.S)
-              print(label, 'replacements:', n)
-              if n != 1:
-                  sys.exit('patch failed: ' + label)
-              open(path, 'w').write(s2)
-          patch('fs/f2fs/gc.c',
-                r'(if \(phase == 3\) \{.*?continue;\n)\s*\}\n(\s*if \(!down_write_trylock\()',
-                r'\1\2', 'gc phase3 brace')
-          patch('drivers/mmc/core/block.c',
-                r'(mmc_retune_pause\(card->host\);\n\s*\}\n)#endif\n(\s*return ret;)',
-                r'\1\2', 'mmc pre endif')
-          patch('drivers/mmc/core/block.c',
-                r'(ret = mmc_cmdq_enable\(card\);\n\s*\}\n)#endif\n(\s*return ret;)',
-                r'\1\2', 'mmc post endif')
+              s2, n = pat.subn(lambda m: 'f2fs_' + level[m.group(1)] + '(sbi,', s)
+              if n:
+                  print(path, n)
+                  total += n
+                  open(path, 'w').write(s2)
+          print('total replacements:', total)
+          if not total:
+              sys.exit('no f2fs_msg calls converted')
+          for path in sorted(glob.glob('fs/f2fs/*.c') + glob.glob('fs/f2fs/*.h')):
+              for i, line in enumerate(open(path), 1):
+                  if 'f2fs_msg' in line:
+                      print('REMAINING', path, i, line.strip())
           PY
           git --no-pager diff
           git --no-pager diff >> "$GITHUB_STEP_SUMMARY"
