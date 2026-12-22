@@ -1301,7 +1301,6 @@ static int mmc_blk_part_switch_pre(struct mmc_card *card,
 		}
 		mmc_retune_pause(card->host);
 	}
-#endif
 	return ret;
 }
 
@@ -1317,7 +1316,6 @@ static int mmc_blk_part_switch_post(struct mmc_card *card,
 		if (card->reenable_cmdq && !card->ext_csd.cmdq_en)
 			ret = mmc_cmdq_enable(card);
 	}
-#endif
 
 	return ret;
 }
