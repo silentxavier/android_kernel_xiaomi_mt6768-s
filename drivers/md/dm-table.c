@@ -25,6 +25,7 @@
 #include <linux/keyslot-manager.h>
 
 #define DM_MSG_PREFIX "table"
+#define DM_WAIT_DEV_MAX_TIME 5000
 
 #define MAX_DEPTH 16
 #define NODE_SIZE L1_CACHE_BYTES
