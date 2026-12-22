@@ -41,7 +41,7 @@ jobs:
                 r'(mmc_retune_pause\(card->host\);\n\s*\}\n)#endif\n(\s*return ret;)',
                 r'\1\2', 'mmc pre endif')
           patch('drivers/mmc/core/block.c',
-                r'(mmc_retune_unpause\(card->host\);\n\s*\}\n)#endif\n(\s*return ret;)',
+                r'(ret = mmc_cmdq_enable\(card\);\n\s*\}\n)#endif\n(\s*return ret;)',
                 r'\1\2', 'mmc post endif')
           PY
           git --no-pager diff
