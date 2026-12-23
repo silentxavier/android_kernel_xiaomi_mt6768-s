@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   port:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,36 +26,30 @@ jobs:
               s2,n=re.subn(pat,rep,s,count=1,flags=flags)
               assert n==1, pat
               return s2
-          # Zen: rq_is_sync already correct; expire=0 must not drop request
           zen=get('zen-iosched.c')
           assert 'rq_is_sync(rq)' in zen and 'rq_data_dir' not in zen
           zen=sub(r"\tif \(zdata->fifo_expire\[sync\]\) \{\n\t\t(rq->fifo_time[^\n]*\n)\t\t(list_add_tail[^\n]*\n)\t\}\n", r"\t/* expire=0: still enqueue, immediately expired */\n\t\1\t\2", zen)
           assert 'if (zdata->fifo_expire' not in zen
           Path('block/zen-iosched.c').write_text(zen)
-          # Anxiety: sync/async version; clamp sync_ratio>=1; add missing exit_fn (leak fix)
           anx=get('anxiety-iosched.c')
           assert 'sync_ratio' in anx and 'max_writes_starved' not in anx
-          anx=sub(r'adata->sync_ratio = data;', 'adata->sync_ratio = max(1, data);', anx)
+          anx=sub(r"(ret = kstrtou8\(page, 0, &adata->sync_ratio\);\n\tif \(ret < 0\)\n\t\treturn ret;\n)", r"\1\tadata->sync_ratio = max_t(u8, adata->sync_ratio, 1);\n", anx)
+          anx=sub(r"(ret = kstrtou8\(page, 0, &adata->batch_count\);\n\tif \(ret < 0\)\n\t\treturn ret;\n)", r"\1\tadata->batch_count = max_t(u8, adata->batch_count, 1);\n", anx)
           anx=sub(r'(static int anxiety_init_queue)', r'static void anxiety_exit_queue(struct elevator_queue *e)\n{\n\tstruct anxiety_data *adata = e->elevator_data;\n\n\tkfree(adata);\n}\n\n\1', anx)
-          anx=sub(r'(\.elevator_init_fn\s*=\s*anxiety_init_queue,)', r'\1\n\t.elevator_exit_fn\t= anxiety_exit_queue,', anx)
+          anx=sub(r'(\.elevator_init_fn\s*=\s*anxiety_init_queue,)', r'\1\n\t\t.elevator_exit_fn = anxiety_exit_queue,', anx)
           Path('block/anxiety-iosched.c').write_text(anx)
-          # Maple: strip fb_notifier/display hook; expire=0 enqueue; ms->jiffies defaults; kzalloc
           maple=get('maple-iosched.c')
           assert 'fb_notifier' in maple and 'FB_EVENT_BLANK' in maple
           maple=sub(r'(?:/\*[^*]*\*/\n)?static int fb_notifier_callback\(.*?^\}\n', '', maple, re.S|re.M)
           maple=sub(r"\tif \(mdata->fifo_expire\[sync\]\[data_dir\]\) \{.*?\n\t\}\n", "\t/* expire=0: still enqueue, immediately expired; no fb/display hook */\n\trq->fifo_time = jiffies + mdata->fifo_expire[sync][data_dir];\n\tlist_add_tail(&rq->queuelist, &mdata->fifo_list[sync][data_dir]);\n", maple, re.S)
           maple=re.sub(r'\(mdata->display_on \? ([^:]+?) : [^)]+\)', r'\1', maple)
           maple='\n'.join(l for l in maple.split('\n') if not any(t in l for t in ('fb_notifier','display_on','sleep_latency','FB_EVENT','linux/fb.h')))
-          for a,b in [('SYNC','READ'),('SYNC','WRITE'),('ASYNC','READ'),('ASYNC','WRITE')]:
-              maple=sub(r'(mdata->fifo_expire\['+a+r'\]\['+b+r'\] = )(\w+_expire;)', r'\1msecs_to_jiffies(\2[:-1] if False else \2)', maple) if False else maple
-          # explicit ms conversion (constants are ms, sysfs show/store use ms)
           for name in ('sync_read_expire','sync_write_expire','async_read_expire','async_write_expire'):
               maple=sub(r'(= )'+name+r';', r'\1msecs_to_jiffies('+name+');', maple)
           maple=maple.replace('kmalloc_node(','kzalloc_node(')
           assert not any(t in maple for t in ('fb_notifier','display_on','sleep_latency','FB_EVENT','linux/fb.h'))
           assert 'if (mdata->fifo_expire' not in maple
           Path('block/maple-iosched.c').write_text(maple)
-          # Kconfig: add before default choice; default choice untouched
           kc=Path('block/Kconfig.iosched'); s=kc.read_text()
           assert 'IOSCHED_ZEN' not in s
           entries='''config IOSCHED_ZEN
@@ -65,14 +59,12 @@ jobs:
           \t  Zen is a first-come first-served scheduler with sync/async
           \t  queues and expire deadlines. Ported from CruelKernel
           \t  samsung-exynos9820 (4.14.113).
-          
           config IOSCHED_ANXIETY
           \ttristate "Anxiety I/O scheduler"
           \tdefault n
           \thelp
           \t  Anxiety is a sync/async scheduler (sync_ratio, batch_count).
           \t  Ported from CruelKernel samsung-exynos9820 (4.14.113).
-          
           config IOSCHED_MAPLE
           \ttristate "Maple I/O scheduler"
           \tdefault n
@@ -80,16 +72,13 @@ jobs:
           \t  Maple is a sync/async read/write scheduler with expire
           \t  deadlines. Ported from CruelKernel samsung-exynos9820
           \t  (4.14.113), without the fb_notifier display hook.
-          
           '''
           s=sub(r'\nchoice\n', '\n'+entries+'choice\n', s)
           kc.write_text(s)
-          # Makefile
           mk=Path('block/Makefile'); s=mk.read_text()
           assert 'zen-iosched' not in s
           s=sub(r'(obj-\$\(CONFIG_IOSCHED_CFQ\)[^\n]*\n)', r'\1obj-$(CONFIG_IOSCHED_ZEN)\t+= zen-iosched.o\nobj-$(CONFIG_IOSCHED_ANXIETY)\t+= anxiety-iosched.o\nobj-$(CONFIG_IOSCHED_MAPLE)\t+= maple-iosched.o\n', s)
           mk.write_text(s)
-          # merlin defconfig: exactly one line each, default scheduler untouched
           dc=Path('arch/arm64/configs/merlin_defconfig'); s=dc.read_text()
           for c in ('CONFIG_IOSCHED_ZEN','CONFIG_IOSCHED_ANXIETY','CONFIG_IOSCHED_MAPLE'):
               assert c not in s, c
@@ -100,7 +89,6 @@ jobs:
           grep -c '^CONFIG_IOSCHED_ZEN=y$' arch/arm64/configs/merlin_defconfig
           grep -c '^CONFIG_IOSCHED_ANXIETY=y$' arch/arm64/configs/merlin_defconfig
           grep -c '^CONFIG_IOSCHED_MAPLE=y$' arch/arm64/configs/merlin_defconfig
-          grep -n 'DEFAULT' block/Kconfig.iosched arch/arm64/configs/merlin_defconfig || true
           git diff --stat
       - name: Commit port and remove this workflow
         run: |
@@ -109,5 +97,5 @@ jobs:
           rm .github/workflows/port-iosched.yml
           git add -A
           git status --short
-          git commit -m 'block: port Zen, Anxiety and Maple I/O schedulers' -m 'Source: CruelKernel/samsung-exynos9820 cruel-HVJ5-v5.3 (4.14.113). Intentional changes: Zen/Maple expire=0 still enqueues (was dropped request); Maple fb_notifier/FB_EVENT_BLANK display hook stripped (MTK display may not fire it), display_on was uninitialised, expire defaults converted ms to jiffies, kzalloc; Anxiety sync_ratio clamped >=1 and missing elevator_exit_fn added. Default I/O scheduler unchanged. merlin_defconfig enables all three =y.'
+          git commit -m 'block: port Zen, Anxiety and Maple I/O schedulers' -m 'Source: CruelKernel/samsung-exynos9820 cruel-HVJ5-v5.3 (4.14.113). Intentional changes: Zen/Maple expire=0 still enqueues (was dropped request); Maple fb_notifier/FB_EVENT_BLANK display hook stripped (MTK display may not fire it), display_on was uninitialised, expire defaults converted ms to jiffies, kzalloc; Anxiety sync_ratio/batch_count clamped >=1 and missing elevator_exit_fn added. Default I/O scheduler unchanged. merlin_defconfig enables all three =y.'
           git push origin HEAD:kernel-tree-6-upstream-357
