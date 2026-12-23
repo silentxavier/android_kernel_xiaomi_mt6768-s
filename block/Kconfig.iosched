@@ -40,6 +40,26 @@ config CFQ_GROUP_IOSCHED
 	---help---
 	  Enable group IO scheduling in CFQ.
 
+config IOSCHED_ZEN
+	tristate "Zen I/O scheduler"
+	default n
+	help
+	  Zen is a first-come first-served scheduler with sync/async
+	  queues and expire deadlines. Ported from CruelKernel
+	  samsung-exynos9820 (4.14.113).
+config IOSCHED_ANXIETY
+	tristate "Anxiety I/O scheduler"
+	default n
+	help
+	  Anxiety is a sync/async scheduler (sync_ratio, batch_count).
+	  Ported from CruelKernel samsung-exynos9820 (4.14.113).
+config IOSCHED_MAPLE
+	tristate "Maple I/O scheduler"
+	default n
+	help
+	  Maple is a sync/async read/write scheduler with expire
+	  deadlines. Ported from CruelKernel samsung-exynos9820
+	  (4.14.113), without the fb_notifier display hook.
 choice
 
 	prompt "Default I/O scheduler"
