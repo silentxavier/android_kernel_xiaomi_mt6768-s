@@ -1,9 +1,10 @@
 name: Port logspam
-on: workflow_dispatch
+on: [workflow_dispatch, push]
 permissions:
   contents: write
 jobs:
   port:
+    if: github.ref == 'refs/heads/logspam-cooler-357'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,7 +17,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin kernel-tree-7 kernel-tree-6-upstream-357
-          # Thermal cooler code is already identical (verified tree SHAs); no cooler change to port.
           for pat in "emi: Disable debug" "atf: Disable logger" "devapc: Disable debug" "mmc: host: mt6768: Disable debug" "drivers: Drop" "flashlight: Drop" "cs35l41: Drop" "ktd3136_bl: reduce logspam"; do
             sha=$(git log origin/kernel-tree-7 --format=%H --grep="$pat" -1)
             test -n "$sha"
