@@ -17,10 +17,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin kernel-tree-7:refs/remotes/origin/kernel-tree-7 kernel-tree-6-upstream-357:refs/remotes/origin/kernel-tree-6-upstream-357
-          for pat in "emi: Disable debug" "atf: Disable logger" "devapc: Disable debug" "mmc: host: mt6768: Disable debug" "drivers: Drop" "flashlight: Drop" "cs35l41: Drop" "ktd3136_bl: reduce logspam"; do
-            sha=$(git log origin/kernel-tree-7 --format=%H --grep="$pat" -1)
-            test -n "$sha"
-            echo "CHERRY $pat $sha"
+          for sha in c678b40 94b7c53 6cc4094 f8e4257 ddb3118 148b2e9 420383f 194a90c; do
+            git log -1 --oneline "$sha"
             git cherry-pick -x "$sha"
           done
           git rm .github/workflows/port-logspam.yml
