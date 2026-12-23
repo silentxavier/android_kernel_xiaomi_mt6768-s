@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   port:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,15 +40,15 @@ jobs:
           Path('block/anxiety-iosched.c').write_text(anx)
           maple=get('maple-iosched.c')
           assert 'fb_notifier' in maple and 'FB_EVENT_BLANK' in maple
-          maple=sub(r'(?:/\*[^*]*\*/\n)?static int fb_notifier_callback\(.*?^\}\n', '', maple, re.S|re.M)
-          maple=sub(r"\tif \(mdata->fifo_expire\[sync\]\[data_dir\]\) \{.*?\n\t\}\n", "\t/* expire=0: still enqueue, immediately expired; no fb/display hook */\n\trq->fifo_time = jiffies + mdata->fifo_expire[sync][data_dir];\n\tlist_add_tail(&rq->queuelist, &mdata->fifo_list[sync][data_dir]);\n", maple, re.S)
-          maple=re.sub(r'\(mdata->display_on \? ([^:]+?) : [^)]+\)', r'\1', maple)
-          maple='\n'.join(l for l in maple.split('\n') if not any(t in l for t in ('fb_notifier','display_on','sleep_latency','FB_EVENT','linux/fb.h')))
+          maple=sub(r'static int fb_notifier_callback\(.*?^\}\n', '', maple, re.S|re.M)
+          maple=sub(r"\tunsigned int fifo_expire_suspended =.*?\t\}\n", "\t/* expire=0: still enqueue, immediately expired; no fb/display hook */\n\trq->fifo_time = jiffies + mdata->fifo_expire[sync][dir];\n\tlist_add_tail(&rq->queuelist, &mdata->fifo_list[sync][dir]);\n", maple, re.S)
+          maple=sub(r"\t\tif \(mdata->display_on && mdata->starved >= mdata->writes_starved\)\n\t\t\tdata_dir = WRITE;\n\t\telse if \(!mdata->display_on && mdata->starved >= 1\)\n\t\t\tdata_dir = WRITE;\n", "\t\tif (mdata->starved >= mdata->writes_starved)\n\t\t\tdata_dir = WRITE;\n", maple)
+          maple='\n'.join(l for l in maple.split('\n') if not any(t in l for t in ('fb_notifier','display_on','sleep_latency','FB_EVENT','linux/fb.h','inrease expiration')))
           for name in ('sync_read_expire','sync_write_expire','async_read_expire','async_write_expire'):
               maple=sub(r'(= )'+name+r';', r'\1msecs_to_jiffies('+name+');', maple)
           maple=maple.replace('kmalloc_node(','kzalloc_node(')
           assert not any(t in maple for t in ('fb_notifier','display_on','sleep_latency','FB_EVENT','linux/fb.h'))
-          assert 'if (mdata->fifo_expire' not in maple
+          assert 'fifo_expire_suspended' not in maple
           Path('block/maple-iosched.c').write_text(maple)
           kc=Path('block/Kconfig.iosched'); s=kc.read_text()
           assert 'IOSCHED_ZEN' not in s
